@@ -7,6 +7,7 @@ import CatalogFilePicker, { type CatalogFileSelection } from '@/components/file-
 import ImageList from '@/components/file-management/ImageList'
 import { authAPI, catalogAPI, catalogColumnRulesAPI, imageAPI } from '@/lib/api'
 import { detectCatalogMediaUrlColumns, detectSkuColumn } from '@/lib/catalog-column-detection'
+import { MISSING_SKU_COLUMN_MESSAGE } from '@/lib/catalog-column-validation'
 import { User } from '@/types'
 import styles from './page.module.scss'
 
@@ -135,6 +136,11 @@ export default function CatalogsPage() {
         columnsForUpload.length
           ? columnMappings['sku'] ?? detectSkuColumn(columnsForUpload, columnRules)
           : null
+      if (!skuColForUpload) {
+        setUploadError(MISSING_SKU_COLUMN_MESSAGE)
+        return
+      }
+
       const imgCols = [
         ...new Set(
           [

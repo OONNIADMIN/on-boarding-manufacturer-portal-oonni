@@ -53,6 +53,9 @@ export function buildCatalogColumnMappings(
   return mappings;
 }
 
+export const MISSING_SKU_COLUMN_MESSAGE =
+  "The file does not have the SKU column and cannot be uploaded.";
+
 export type CatalogColumnValidationResult = {
   valid: boolean;
   missing: string[];

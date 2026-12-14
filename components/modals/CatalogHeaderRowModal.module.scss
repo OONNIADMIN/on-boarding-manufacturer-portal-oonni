@@ -68,6 +68,7 @@
 
 .previewWrap {
   overflow: auto;
+  max-height: 42vh;
   border: 1px solid $gray-200;
   border-radius: $radius-lg;
   margin-bottom: $spacing-lg;
@@ -149,6 +150,20 @@
   margin: 0 0 $spacing-sm;
   font-size: $font-size-sm;
   color: $gray-600;
+  line-height: 1.5;
+}
+
+.skuRequired {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 0 $spacing-md;
+  padding: $spacing-sm $spacing-md;
+  border-radius: $radius-lg;
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+  font-size: $font-size-sm;
   line-height: 1.5;
 }
 
