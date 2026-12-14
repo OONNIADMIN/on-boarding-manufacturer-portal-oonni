@@ -25,7 +25,8 @@ import {
 import { createProductsFromCatalogSpreadsheet } from "@/lib/create-products-from-catalog-spreadsheet";
 import { ingestCatalogImagesFromSpreadsheet } from "@/lib/catalog-image-ingest";
 import { ingestEmbeddedImagesFromWorkbook } from "@/lib/catalog-embedded-image-ingest";
-import { detectCatalogMediaUrlColumns, resolveSkuColumn } from "@/lib/catalog-column-detection";
+import { detectCatalogMediaUrlColumns, detectSkuColumn, resolveSkuColumn } from "@/lib/catalog-column-detection";
+import { MISSING_SKU_COLUMN_MESSAGE } from "@/lib/catalog-column-validation";
 import { listCatalogColumnRules } from "@/lib/catalog-column-rules-service";
 import { sendCatalogUploadNotification } from "@/lib/email";
 import { prepareCatalogFileForRemoteStore, stripXlsxEmbeddedMedia } from "@/lib/xlsx-embedded-images";
@@ -248,11 +249,15 @@ async function processCatalogImport(publicId: string): Promise<void> {
       );
     }
 
-    fillMissingSkuHeader(rows, job.header_row_index);
     const columnNames = extractColumnNamesFromRows(rows, job.header_row_index);
-    const headerCells = extractHeaderRowCells(rows, job.header_row_index);
     const columnRules = await listCatalogColumnRules({ activeOnly: true }).catch(() => []);
-    const skuColumn = resolveSkuColumn(columnNames, {
+    if (!detectSkuColumn(columnNames, columnRules)) {
+      throw new Error(MISSING_SKU_COLUMN_MESSAGE);
+    }
+
+    fillMissingSkuHeader(rows, job.header_row_index);
+    const headerCells = extractHeaderRowCells(rows, job.header_row_index);
+    const skuColumn = resolveSkuColumn(extractColumnNamesFromRows(rows, job.header_row_index), {
       preferred: job.sku_column,
       rules: columnRules,
     });

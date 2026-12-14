@@ -8,6 +8,7 @@ import {
 } from '@/lib/catalog-file-headers'
 import {
   getCatalogColumnChecks,
+  MISSING_SKU_COLUMN_MESSAGE,
   scoreCatalogColumnMatches,
   type CatalogColumnRuleRecord,
 } from '@/lib/catalog-column-validation'
@@ -109,12 +110,14 @@ export default function CatalogHeaderRowModal({
     [previewRows, headerRowIndex]
   )
 
+  const skuColumn = useMemo(
+    () => detectSkuColumn(columnNames, columnRules),
+    [columnNames, columnRules]
+  )
+
   const detectedImageColumns = useMemo(() => {
-    const skuColumn =
-      columnChecks.find((check) => check.label.trim().toLowerCase() === 'sku')?.matchedColumn ??
-      detectSkuColumn(columnNames, columnRules)
     return detectCatalogMediaUrlColumns(headerCells, skuColumn, columnRules, sampleRows)
-  }, [headerCells, sampleRows, columnNames, columnRules, columnChecks])
+  }, [headerCells, sampleRows, columnRules, skuColumn])
 
   const maxColumns = useMemo(
     () => Math.max(1, ...previewRows.map((row) => row.length)),
@@ -124,6 +127,7 @@ export default function CatalogHeaderRowModal({
   if (!isOpen || !file) return null
 
   const handleConfirm = () => {
+    if (!skuColumn) return
     const columnMappings: Record<string, string> = {}
     for (const check of columnChecks) {
       if (check.matchedColumn) {
@@ -172,6 +176,12 @@ export default function CatalogHeaderRowModal({
         <div className={styles.body}>
           <p className={styles.fileName}>{file.name}</p>
 
+          {!skuColumn ? (
+            <p className={styles.skuRequired} role="alert">
+              {MISSING_SKU_COLUMN_MESSAGE}
+            </p>
+          ) : null}
+
           <div className={styles.previewWrap}>
             <table className={styles.previewTable}>
               <tbody>
@@ -208,15 +218,17 @@ export default function CatalogHeaderRowModal({
           <div className={styles.validationPanel}>
             <h3 className={styles.validationTitle}>Expected columns (informational)</h3>
             <p className={styles.validationHint}>
-              This guide only shows whether important columns are present. Missing columns do
-              not block upload. Every header in the selected row is kept in the catalog file.
+              The file must include an SKU column. Other headers in the selected row are kept
+              in the catalog file.
             </p>
             {!columnNames.length ? (
               <p className={styles.validationNote}>This row has no column headers.</p>
             ) : columnChecks.length === 0 ? (
-              <p className={styles.validationNote}>
-                No column guide is configured. You can continue with the selected header row.
-              </p>
+              skuColumn ? (
+                <p className={styles.validationNote}>
+                  No column guide is configured. You can continue with the selected header row.
+                </p>
+              ) : null
             ) : (
               <ul className={styles.validationList}>
                 {columnChecks.map((check) => {
@@ -251,7 +263,12 @@ export default function CatalogHeaderRowModal({
           <button type="button" className={styles.cancelButton} onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className={styles.confirmButton} onClick={handleConfirm}>
+          <button
+            type="button"
+            className={styles.confirmButton}
+            onClick={handleConfirm}
+            disabled={!skuColumn}
+          >
             Use this header row
           </button>
         </div>
